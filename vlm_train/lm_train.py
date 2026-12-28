@@ -1,4 +1,4 @@
-from datasets.lm_dataloader import get_dataloader
+from data.lm_dataloader import get_dataloader
 import torch
 import torch.nn as nn
 import os
@@ -13,7 +13,7 @@ from transformers import (
     AutoTokenizer,
     get_cosine_schedule_with_warmup,
 )
-from accelerate import Accelerator
+from accelerate import Accelerator, DistributedDataParallelKwargs
 
 device = (
     "cuda"
@@ -22,11 +22,20 @@ device = (
 )
 if __name__ == "__main__":
     # --- Initialize Accelerator ---
+    # T4 GPUs do not support bfloat16.
+    mixed_precision = (
+        "bf16"
+        if torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+        else "fp16"
+    )
     accelerator = Accelerator(
         gradient_accumulation_steps=4,
-        mixed_precision="bf16",  # Use bfloat16 mixed precision
+        mixed_precision=mixed_precision,
         log_with="tensorboard",
         project_dir="logs",
+        kwargs_handlers=[
+            DistributedDataParallelKwargs(find_unused_parameters=True),
+        ],
     )
 
     model_id = "vlm_peft"
@@ -154,20 +163,22 @@ if __name__ == "__main__":
 
             step += 1
 
-            if step % log_every == 0 and accelerator.is_local_main_process:
+            if step % log_every == 0:
+                # All ranks must run inference because gather() is collective.
                 test_loss = run_inference(model, test_loader)
-                accelerator.print(
-                    f"Step {step} | Train Loss: {loss.item():.4f} | Test Loss: {test_loss:.4f} | LR: {scheduler.get_last_lr()[0]:.2e}"
-                )
-
-                if test_loss < best_test_loss:
-                    best_test_loss = test_loss
-                    # Unwrap model before saving
-                    unwrapped_model = accelerator.unwrap_model(model)
-                    unwrapped_model.save_checkpoint(f"models/{model_id}/best")
+                if accelerator.is_local_main_process:
                     accelerator.print(
-                        f"✓ New best model saved! Loss: {best_test_loss:.4f}"
+                        f"Step {step} | Train Loss: {loss.item():.4f} | Test Loss: {test_loss:.4f} | LR: {scheduler.get_last_lr()[0]:.2e}"
                     )
+
+                    if test_loss < best_test_loss:
+                        best_test_loss = test_loss
+                        # Unwrap model before saving
+                        unwrapped_model = accelerator.unwrap_model(model)
+                        unwrapped_model.save_checkpoint(f"models/{model_id}/best")
+                        accelerator.print(
+                            f"✓ New best model saved! Loss: {best_test_loss:.4f}"
+                        )
 
             if step % save_every == 0 and accelerator.is_local_main_process:
                 unwrapped_model = accelerator.unwrap_model(model)

@@ -16,7 +16,7 @@ import sys
 torch.set_warn_always(False)
 
 from networks.lm_to_vlm import LM_2_VLM, device
-from datasets.lm_dataloader import LMDataset, get_dataset
+from data.lm_dataloader import LMDataset, get_dataset
 from transformers import AutoTokenizer
 import subprocess
 from rich.console import Console
@@ -32,7 +32,7 @@ def main():
     # ckpt_path = "models/vlm_qwen_peft/latest"
 
     model_name = "HuggingFaceTB/SmolLM-135M-Instruct"
-    ckpt_path = "models/vlm_peft/latest"
+    ckpt_path = "models/vlm_peft/best"
 
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     if tokenizer.pad_token is None:

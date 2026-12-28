@@ -4,7 +4,7 @@ import os
 import random
 
 # Import project modules
-from datasets.cc_dataloader import CCImageCaptionDataset, get_dataloaders
+from data.cc_dataloader import CCImageCaptionDataset, get_dataloaders
 from networks.q_former import QFormer
 from utils.calculate_recall import calculate_recall
 from utils.utils import *
@@ -19,7 +19,7 @@ def main():
     print(f"Using device: {device}")
 
     # Configuration
-    MODEL_PATH = "models/new1/best"
+    MODEL_PATH = "models/trained_qformer/best"
     OUTPUT_DIR = "inference_results"
     NUM_SAMPLES = 8  # Number of images/captions (NxN grid)
     RECALL_MAX_SAMPLES = 500 # Limit for speed

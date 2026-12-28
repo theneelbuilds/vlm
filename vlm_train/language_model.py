@@ -33,7 +33,11 @@ def generate_responses(
 
 
 llm = AutoModelForCausalLM.from_pretrained(
-    model_name, dtype=torch.bfloat16).to(device)
+    model_name, dtype=(
+        torch.bfloat16
+        if torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+        else torch.float32
+    )).to(device)
 tokenizer = AutoTokenizer.from_pretrained(model_name)
 
 tokenizer.pad_token = tokenizer.eos_token

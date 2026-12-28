@@ -16,12 +16,18 @@ class LM_2_VLM(nn.Module):
     def __init__(
         self,
         model_name,
-        qformer_model_path="models/trained_qformer_1/best",
+        qformer_model_path="models/trained_qformer/best",
         pad_token_id=None,
     ):
         super().__init__()
+        # T4 GPUs do not support bfloat16; fall back to float32 there.
+        dtype = (
+            torch.bfloat16
+            if torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+            else torch.float32
+        )
         self.llm = AutoModelForCausalLM.from_pretrained(
-            model_name, torch_dtype=torch.bfloat16
+            model_name, dtype=dtype
         ).to(device)
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
 
