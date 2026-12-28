@@ -36,7 +36,7 @@ This 2-stage training approach first aligns vision and language representations 
 ```
 vlm/
 ├── vlm_train/                    # Main training directory
-│   ├── datasets/                 # Data loading modules
+│   ├── data/                     # Data loading modules
 │   │   ├── cc_dataloader.py     # Conceptual Captions dataloader
 │   │   └── lm_dataloader.py     # Language model dataloader
 │   ├── networks/                 # Neural network architectures
@@ -164,6 +164,15 @@ uv run vlm_train/basic_inference.py
 This generates:
 - **Recall@K metrics** (K=1, 5, 10) for both I2T and T2I retrieval
 - **Similarity grid visualization** saved to `inference_results/similarity_grid.jpg`
+
+## Trained Models on Hugging Face
+
+The trained checkpoints from this project are available on Hugging Face:
+
+- **Stage 1 Q-Former:** [NeelContractor/vlm-qformer](https://huggingface.co/NeelContractor/vlm-qformer)
+- **Stage 2 VLM (SmolLM-135M):** [NeelContractor/vlm-smollm-135m](https://huggingface.co/NeelContractor/vlm-smollm-135m)
+
+The VLM repo contains `adapter.pt`, `qformer/`, and `lora_adapter/` for the best checkpoint, plus the same files under `final/`.
 
 ## Results
 
